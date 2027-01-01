@@ -1,0 +1,138 @@
+SET
+SET
+=== T1 安裝者不是超級使用者
+ schema擁有者 | 超級使用者 
+--------------+------------
+ yeying_user  | f
+
+=== T2 物件數量
+ 函式數 
+--------
+     33
+
+ 資料表數 
+----------
+        5
+
+       資料表       | 筆數  
+--------------------+-------
+ yeying_tz_edge     | 77402
+ yeying_tz_grid_run | 46922
+ yeying_tz_meta     |     9
+ yeying_tz_name     |   419
+ yeying_tz_overlap  |  2868
+
+ 時區名稱數 
+------------
+        419
+
+=== T3 資料來源與授權紀錄
+       key        |                                                                                                            value                                                                                                            
+------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ attribution      | Timezone boundary data: timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder), release 2026f, licensed under ODbL 1.0; data derived from OpenStreetMap, (c) OpenStreetMap contributors, ODbL.
+ license          | ODbL 1.0（Open Data Commons Open Database License），資料源自 OpenStreetMap
+ portable_note    | 由 C 版 yeying 0.1.0 的 yeying_tz_grid、yeying_tz_cell、yeying_tz_overlap 匯出；網格 0.25 度
+ portable_version | yeying_portable 0.1.0
+ source           | timezone-boundary-builder timezones.geojson.zip (combined.json，不含海洋)
+ source_sha256    | 2d160501c844d382233f30b0cd0db2533fe17f93a118a3d38959fe73e3ac20c3
+ source_url       | https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f
+ source_version   | 2026f
+
+=== T4 臺北 2027-01-01
+  臺北時區   
+-------------
+ Asia/Taipei
+
+     tz      | utc_offset |            sunrise            |          solar_noon           |            sunset             |   day_length    | status |           sunrise_local            |          solar_noon_local          |            sunset_local            
+-------------+------------+-------------------------------+-------------------------------+-------------------------------+-----------------+--------+------------------------------------+------------------------------------+------------------------------------
+ Asia/Taipei | +08        | 2027-01-01 06:38:41.927969+08 | 2027-01-01 11:57:02.268923+08 | 2027-01-01 17:15:27.305654+08 | 10:36:45.377685 | normal | 2027-01-01 06:38:42+08 Asia/Taipei | 2027-01-01 11:57:02+08 Asia/Taipei | 2027-01-01 17:15:27+08 Asia/Taipei
+
+             日出              |           太陽正午            |             日沒              |      日長       |  狀態  
+-------------------------------+-------------------------------+-------------------------------+-----------------+--------
+ 2027-01-01 06:38:41.927969+08 | 2027-01-01 11:57:02.268923+08 | 2027-01-01 17:15:27.305654+08 | 10:36:45.377685 | normal
+
+=== T5 39 個時區案例
+CREATE TABLE
+INSERT 0 39
+  分組  |         地點          |        時區        | 符合預期 
+--------+-----------------------+--------------------+----------
+ 兩岸   | 廈門                  | Asia/Shanghai      | t
+ 兩岸   | 福州                  | Asia/Shanghai      | t
+ 兩岸   | 黃岐半島              | Asia/Shanghai      | t
+ 南亞   | 加德滿都              | Asia/Kathmandu     | t
+ 南亞   | 新德里                | Asia/Kolkata       | t
+ 換日線 | 吉里巴斯坎頓          | Pacific/Kanton     | t
+ 換日線 | 吉里巴斯塔拉瓦        | Pacific/Tarawa     | t
+ 換日線 | 斐濟 Lau 群島         | Pacific/Fiji       | t
+ 換日線 | 斐濟蘇瓦              | Pacific/Fiji       | t
+ 換日線 | 美屬薩摩亞            | Pacific/Pago_Pago  | t
+ 換日線 | 聖誕島 Kiritimati     | Pacific/Kiritimati | t
+ 換日線 | 薩摩亞 Apia           | Pacific/Apia       | t
+ 海上   | 南大西洋 -30,-20      | Etc/GMT+1          | t
+ 海上   | 印度洋 -30,80         | Etc/GMT-5          | t
+ 海上   | 太平洋 0,-140         | Etc/GMT+9          | t
+ 海上   | 換日線東側 -30,-179.9 | Etc/GMT+12         | t
+ 海上   | 換日線西側 -30,179.9  | Etc/GMT-12         | t
+ 海上   | 臺灣東方 23.5,125     | Etc/GMT-8          | t
+ 港澳   | 深圳福田              | Asia/Shanghai      | t
+ 港澳   | 澳門                  | Asia/Macau         | t
+ 港澳   | 珠海市區              | Asia/Shanghai      | t
+ 港澳   | 落馬洲（港側）        | Asia/Hong_Kong     | t
+ 港澳   | 香港中環              | Asia/Hong_Kong     | t
+ 爭議   | 烏魯木齊              | Asia/Shanghai      | t
+ 紐西蘭 | 威靈頓                | Pacific/Auckland   | t
+ 紐西蘭 | 查塔姆群島            | Pacific/Chatham    | t
+ 美國   | 納瓦霍 Window Rock    | America/Denver     | t
+ 美國   | 紐約                  | America/New_York   | t
+ 美國   | 霍皮 Kykotsmovi       | America/Phoenix    | t
+ 美國   | 鳳凰城                | America/Phoenix    | t
+ 臺灣   | 澎湖馬公              | Asia/Taipei        | t
+ 臺灣   | 臺北                  | Asia/Taipei        | t
+ 臺灣   | 花蓮                  | Asia/Taipei        | t
+ 臺灣   | 蘭嶼                  | Asia/Taipei        | t
+ 臺灣   | 高雄                  | Asia/Taipei        | t
+ 金馬   | 小金門                | Asia/Taipei        | t
+ 金馬   | 東引                  | Asia/Taipei        | t
+ 金馬   | 金門金城              | Asia/Taipei        | t
+ 金馬   | 馬祖南竿              | Asia/Taipei        | t
+
+ 案例 | 符合預期 
+------+----------
+   39 |       39
+
+=== T6 爭議地區列出全部候選
+     tzid      |  source   | cell_id | candidates |            候選             
+---------------+-----------+---------+------------+-----------------------------
+ Asia/Shanghai | ambiguous |  771470 |          2 | {Asia/Shanghai,Asia/Urumqi}
+
+=== T7 極區狀態
+ 朗伊爾城_夏至 | 朗伊爾城_冬至 
+---------------+---------------
+ polar_day     | polar_night
+
+=== T8 指定時區顯示
+            sunrise            |          solar_noon           |            sunset             |   day_length    | status 
+-------------------------------+-------------------------------+-------------------------------+-----------------+--------
+ 2027-01-01 20:20:02.870056+08 | 2027-01-02 00:59:34.352738+08 | 2027-01-02 05:39:14.253942+08 | 09:19:11.383886 | normal
+
+            紐約夏令時間日出             
+-----------------------------------------
+ 2027-07-01 05:28:32-04 America/New_York
+
+=== T9 曙暮光種類
+     種類     |             開始              |             結束              
+--------------+-------------------------------+-------------------------------
+ official     | 2027-01-01 06:38:41.927969+08 | 2027-01-01 17:15:27.305654+08
+ civil        | 2027-01-01 06:13:44.457075+08 | 2027-01-01 17:40:24.650598+08
+ nautical     | 2027-01-01 05:45:17.755155+08 | 2027-01-01 18:08:51.198133+08
+ astronomical | 2027-01-01 05:17:18.2867+08   | 2027-01-01 18:36:50.504114+08
+
+=== T10 索引介面
+                       建置                       
+--------------------------------------------------
+ 可攜版使用預先建好的 0.25 度網格索引，不需要重建
+
+ 重設 
+------
+ f
+
