@@ -1,0 +1,6 @@
+license	ODbL 1.0（Open Data Commons Open Database License），資料源自 OpenStreetMap
+loaded_at	2027-01-01 16:29:02.05774+08
+source	timezone-boundary-builder timezones.geojson.zip (combined.json，不含海洋)
+source_sha256	2d160501c844d382233f30b0cd0db2533fe17f93a118a3d38959fe73e3ac20c3
+source_url	https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f
+source_version	2026f

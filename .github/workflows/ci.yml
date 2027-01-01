@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'assets/**'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'data/NOTICE'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'assets/**'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'data/NOTICE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  APT_OPTS: -o APT::Keep-Downloaded-Packages=true -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore apt .deb cache
+        uses: actions/cache@v4
+        with:
+          path: ~/apt-cache
+          key: apt-pg${{ matrix.pg }}-${{ runner.os }}-${{ hashFiles('.github/workflows/ci.yml') }}
+          restore-keys: |
+            apt-pg${{ matrix.pg }}-${{ runner.os }}-
+
+      - name: Seed apt archives from cache
+        run: |
+          mkdir -p ~/apt-cache
+          n=$(find ~/apt-cache -name '*.deb' | wc -l); echo "cached debs: $n"
+          if [ "$n" -gt 0 ]; then sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true; fi
+
+      - name: Install PostgreSQL ${{ matrix.pg }}
+        run: |
+          retry() { for n in 1 2 3; do timeout 300 "$@" && return 0; echo "attempt $n failed: $*"; sleep 10; done; return 1; }
+          retry sudo apt-get $APT_OPTS update -q
+          retry sudo apt-get $APT_OPTS install -y -q curl ca-certificates gnupg lsb-release xz-utils
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL --retry 3 --max-time 60 -o /tmp/pgdg.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          sudo install -m 644 /tmp/pgdg.asc /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          retry sudo apt-get $APT_OPTS update -q
+          retry sudo apt-get $APT_OPTS install -y -q postgresql-${{ matrix.pg }} postgresql-client-${{ matrix.pg }}
+
+      - name: Save downloaded debs to cache dir
+        if: always()
+        run: |
+          cp -u /var/cache/apt/archives/*.deb ~/apt-cache/ 2>/dev/null || true
+          sudo chown -R "$(id -u):$(id -g)" ~/apt-cache
+          du -sh ~/apt-cache || true
+
+      - name: Check data files and unpack edge data
+        run: |
+          cd data
+          xz -dk yeying_p_edge.tsv.xz
+          sha256sum -c SHA256SUMS
+
+      - name: Start a private PostgreSQL cluster
+        run: |
+          PGBIN=/usr/lib/postgresql/${{ matrix.pg }}/bin
+          "$PGBIN/initdb" -D /tmp/yy-pgdata -U "$USER" --auth=trust -E UTF8 --locale=C.UTF-8
+          "$PGBIN/pg_ctl" -D /tmp/yy-pgdata -o "-p 55432 -k /tmp -c listen_addresses=''" -l /tmp/yy-pg.log -w start
+          "$PGBIN/psql" -h /tmp -p 55432 -d postgres -c "select version()"
+
+      - name: Create a non-superuser installer
+        run: |
+          PSQL="/usr/lib/postgresql/${{ matrix.pg }}/bin/psql -h /tmp -p 55432 -v ON_ERROR_STOP=1"
+          $PSQL -d postgres -c "CREATE ROLE yeying_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE"
+          $PSQL -d postgres -c "REVOKE CREATE ON DATABASE template1 FROM PUBLIC" || true
+          $PSQL -d postgres -c "CREATE DATABASE yeying_files OWNER yeying_user"
+          $PSQL -d postgres -c "CREATE DATABASE yeying_standalone OWNER yeying_user"
+          $PSQL -d postgres -Atc "select rolname, rolsuper, rolcreatedb from pg_roles where rolname = 'yeying_user'"
+
+      - name: Install with SQL file and data files as the non-superuser
+        run: |
+          set -o pipefail; psql -h /tmp -p 55432 -U yeying_user -d yeying_files -v ON_ERROR_STOP=1 -f yeying_portable--0.1.0.sql 2>&1 | tee install-files.log
+          if grep -Eq 'ERROR|錯誤' install-files.log; then echo "install error"; exit 1; fi
+
+      - name: Build and install the standalone single SQL file as the non-superuser
+        run: |
+          python3 tools/make_standalone.py yeying_portable--0.1.0.sql /tmp/yeying-portable-0.1.0-standalone.sql
+          set -o pipefail; psql -h /tmp -p 55432 -U yeying_user -d yeying_standalone -v ON_ERROR_STOP=1 -f /tmp/yeying-portable-0.1.0-standalone.sql 2>&1 | tee install-standalone.log
+          if grep -Eq 'ERROR|錯誤' install-standalone.log; then echo "install error"; exit 1; fi
+
+      - name: Verification tests match the expected output
+        run: |
+          for db in yeying_files yeying_standalone; do
+            psql -h /tmp -p 55432 -U yeying_user -d $db -f test/verify.sql > /tmp/$db.out 2>&1
+            diff -u test/expected/verify.out /tmp/$db.out
+            echo "$db OK"
+          done
+          grep -E '案例|符合' /tmp/yeying_files.out || true
+
+      - name: Both install methods load identical data
+        run: |
+          PSQL="/usr/lib/postgresql/${{ matrix.pg }}/bin/psql -h /tmp -p 55432 -U yeying_user -At"
+          for db in yeying_files yeying_standalone; do
+            for t in yeying_tz_name yeying_tz_grid_run yeying_tz_edge yeying_tz_overlap yeying_tz_meta; do
+              $PSQL -d $db -c "select '$t', count(*), md5(string_agg(t::text, '|' order by t::text)) from yeying_p.$t t"
+            done > /tmp/$db.md5
+            cat /tmp/$db.md5
+          done
+          diff -u /tmp/yeying_files.md5 /tmp/yeying_standalone.md5

@@ -1,0 +1,35 @@
+# 時區邊界資料說明與授權（ODbL）
+
+本目錄的資料檔：
+
+- yeying_p_tz_name.tsv
+- yeying_p_grid_run.tsv
+- yeying_p_edge.tsv.xz（解開後為 yeying_p_edge.tsv）
+- yeying_p_overlap.tsv
+- yeying_p_meta.tsv
+
+以及 Release 附件 `yeying-portable-0.1.0-standalone.sql` 內嵌的同一份資料，是從下列來源衍生的資料庫：
+
+- 來源：timezone-boundary-builder，版本 2026f
+  https://github.com/evansiroky/timezone-boundary-builder/releases/tag/2026f
+  檔案 timezones.geojson.zip（combined.json，不含海洋），sha256 2d160501c844d382233f30b0cd0db2533fe17f93a118a3d38959fe73e3ac20c3
+- 原始資料：© OpenStreetMap contributors，https://www.openstreetmap.org/copyright
+
+## 授權
+
+這些資料以 Open Data Commons Open Database License（ODbL）1.0 授權：
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Attribution（歸屬聲明）：
+
+> Timezone boundary data: timezone-boundary-builder (https://github.com/evansiroky/timezone-boundary-builder), release 2026f, licensed under the Open Data Commons Open Database License (ODbL) 1.0. Data derived from OpenStreetMap, © OpenStreetMap contributors, available under ODbL.
+
+時區邊界資料：timezone-boundary-builder 2026f，授權 ODbL 1.0。資料源自 OpenStreetMap，© OpenStreetMap contributors，ODbL。
+
+## 做了哪些修改
+
+1. 以 C 版台灣夜鷹 yeying 0.1.0 載入上述邊界資料，建立 0.25 度網格索引。
+2. 從該索引匯出：時區名稱表、網格連續段、格內有邊界的格子中依時區分組並裁切到格子的邊，以及參考點同時落在多個時區的格子。
+3. 海上沒有多邊形的區域不在資料內，由程式依經度判斷。
+
+依 ODbL，公開使用這些資料或由其產生的作品時須保留上述歸屬聲明；公開散布這些資料或修改後的衍生資料庫時，須以 ODbL 授權。本 repo 的程式碼（SQL、PL/pgSQL、測試）採 MIT License，見 ../LICENSE。
